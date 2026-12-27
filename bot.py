@@ -27,6 +27,10 @@ vk_session = vk_api.VkApi(token=TOKEN)
 vk = vk_session.get_api()
 longpoll = VkBotLongPoll(vk_session, GROUP_ID)
 
+# ===== ЛОГИ (всегда выводим сразу, чтобы панель хостинга их видела) =====
+def log(*args):
+    print(*args, flush=True)
+
 # ===== СТИКЕРЫ =====
 upload = VkUpload(vk_session)
 
@@ -48,13 +52,13 @@ def upload_stickers():
         try:
             photos = upload.photo_messages(path)
             STICKER_ATTACHMENTS[key] = f"photo{photos[0]['owner_id']}_{photos[0]['id']}"
-            print("СТИКЕР ЗАГРУЖЕН:", key, "->", STICKER_ATTACHMENTS[key])
+            log("СТИКЕР ЗАГРУЖЕН:", key, "->", STICKER_ATTACHMENTS[key])
         except Exception as e:
-            print("ОШИБКА ЗАГРУЗКИ СТИКЕРА:", key, e)
-            print("Проверь, что файл существует по пути:", path)
+            log("ОШИБКА ЗАГРУЗКИ СТИКЕРА:", key, e)
+            log("Проверь, что файл существует по пути:", path)
 
 upload_stickers()
-print("=== БЕЛЬЧОНОК СТАРТУЕТ. Стикеры:", STICKER_ATTACHMENTS, "===")
+log("=== БЕЛЬЧОНОК СТАРТУЕТ. Стикеры:", STICKER_ATTACHMENTS, "===")
 
 
 # ===== ПАМЯТЬ МЕЖДУ ЗАПУСКАМИ =====
@@ -102,9 +106,7 @@ def is_member(user_id):
         })
         return result == 1
     except Exception as e:
-        # Ошибка API: скорее всего у токена не хватает прав.
-        # Пропускаем ребёнка, чтобы бот не молчал, и пишем ошибку в логи.
-        print("isMember ERROR:", e)
+        log("isMember ERROR:", e)
         return True
 
 # ===== ДИАЛОГИ =====
@@ -198,10 +200,18 @@ SKEPTIC_FAREWELL = (
 sessions = {}
 
 def send(user_id, text, attachment=None):
-    params = dict(user_id=user_id, random_id=get_random_id(), message=text)
-    if attachment:
-        params["attachment"] = attachment
-    vk.messages.send(**params)
+    """Отправка сообщения. Не падает молча: любые ошибки VK видны в логах.
+    Если текст пустой и вложения нет — сообщение не отправляется, но причина фиксируется."""
+    try:
+        if not text and not attachment:
+            log("ПРОПУСК ОТПРАВКИ: пустой текст и нет вложения, user_id =", user_id)
+            return
+        params = dict(user_id=user_id, random_id=get_random_id(), message=text)
+        if attachment:
+            params["attachment"] = attachment
+        vk.messages.send(**params)
+    except Exception as e:
+        log("ОШИБКА ОТПРАВКИ:", e, "| text:", text[:50], "| attachment:", attachment)
 
 def parse_age(text):
     digits = {"ноль": 0, "один": 1, "два": 2, "три": 3, "четыре": 4, "пять": 5,
@@ -231,21 +241,26 @@ def make_letter(name, age, wish):
         wish=wish or "волшебном подарке")
 
 def deliver_letter(user_id, name, age, wish, is_skeptic=False):
-    if is_skeptic:
-        text = LETTER_SKEPTIC_TEMPLATE.format(name=name)
-    else:
-        text = make_letter(name, age, wish)
-    send(user_id, text)
-    send(user_id, "", STICKER_ATTACHMENTS.get("ng"))
-    s = sessions.get(user_id)
-    if s is not None and s.get("step") == "waiting_skeptic":
-        send(user_id, SKEPTIC_FAREWELL, STICKER_ATTACHMENTS.get("bye"))
-        s["step"] = "skeptic_reply"
-    else:
-        send(user_id, random.choice(FAREWELL_AFTER_LETTER), STICKER_ATTACHMENTS.get("bye"))
-        if s is not None:
-            s["step"] = "done"
-    remember_name(user_id, name)
+    """Отправка письма из таймера. Обёрнута в страховку, чтобы ни одна
+    ошибка не исчезла молча: таймер-поток глотает исключения без следа."""
+    try:
+        if is_skeptic:
+            text = LETTER_SKEPTIC_TEMPLATE.format(name=name)
+        else:
+            text = make_letter(name, age, wish)
+        send(user_id, text)
+        send(user_id, "", STICKER_ATTACHMENTS.get("ng"))
+        s = sessions.get(user_id)
+        if s is not None and s.get("step") == "waiting_skeptic":
+            send(user_id, SKEPTIC_FAREWELL, STICKER_ATTACHMENTS.get("bye"))
+            s["step"] = "skeptic_reply"
+        else:
+            send(user_id, random.choice(FAREWELL_AFTER_LETTER), STICKER_ATTACHMENTS.get("bye"))
+            if s is not None:
+                s["step"] = "done"
+        remember_name(user_id, name)
+    except Exception as e:
+        log("СБОЙ В deliver_letter:", e)
 
 # ===== ГЛАВНЫЙ ЦИКЛ (неубиваемый: переживает обрывы сети) =====
 while True:
@@ -349,5 +364,5 @@ while True:
         # Сеть моргнула — просто продолжаем слушать дальше
         continue
     except Exception as e:
-        print("СБОЙ ЦИКЛА:", e)
+        log("СБОЙ ЦИКЛА:", e)
         time.sleep(5)
