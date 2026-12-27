@@ -9,6 +9,7 @@ from datetime import datetime
 import vk_api
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 from vk_api.utils import get_random_id
+from vk_api.upload import VkUpload
 
 # Токен берётся из переменных окружения на BotHost.
 # В коде его больше НЕТ — так безопаснее.
@@ -39,6 +40,8 @@ def log(*args):
     print(*args, flush=True)
 
 # ===== СТИКЕРЫ =====
+upload = VkUpload(vk_session)
+
 STICKER_FILES = {
     "hello": "stickers/hi.png",
     "welcome": "stickers/rehi.png",
@@ -53,24 +56,11 @@ STICKER_FILES = {
 STICKER_ATTACHMENTS = {}
 
 def upload_stickers():
-    """Загружаем стикеры как документы через getMessagesUploadServer —
-    только такие документы VK показывает в личных сообщениях."""
-    try:
-        url = vk.method('docs.getMessagesUploadServer', {'type': 'doc'})['upload_url']
-    except Exception as e:
-        log("ОШИБКА ПОЛУЧЕНИЯ UPLOAD-СЕРВЕРА ДОКУМЕНТОВ:", e)
-        return
     for key, path in STICKER_FILES.items():
         try:
-            with open(path, 'rb') as f:
-                r = requests.post(url, files={'file': (f'sticker_{key}.png', f, 'image/png')}).json()
-            saved = vk.method('docs.save', {
-                'file': r['file'],
-                'title': f'sticker_{key}.png',
-                'tags': 'sticker'
-            })[0]
-            STICKER_ATTACHMENTS[key] = f"doc{saved['owner_id']}_{saved['id']}"
-            log("СТИКЕР ЗАГРУЖЕН (doc):", key, "->", STICKER_ATTACHMENTS[key])
+            photos = upload.photo_messages(path)
+            STICKER_ATTACHMENTS[key] = f"photo{photos[0]['owner_id']}_{photos[0]['id']}"
+            log("СТИКЕР ЗАГРУЖЕН:", key, "->", STICKER_ATTACHMENTS[key])
         except Exception as e:
             log("ОШИБКА ЗАГРУЗКИ СТИКЕРА:", key, e)
             log("Проверь, что файл существует по пути:", path)
