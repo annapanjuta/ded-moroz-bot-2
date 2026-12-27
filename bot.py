@@ -7,6 +7,10 @@ import requests
 from datetime import datetime
 
 import vk_api
+try:
+    log("ПРАВА ТОКЕНА:", vk.method('groups.getTokenPermissions'))
+except Exception as e:
+    log("ПРАВА ТОКЕНА ОШИБКА:", e)
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 from vk_api.utils import get_random_id
 from vk_api.upload import VkUpload
