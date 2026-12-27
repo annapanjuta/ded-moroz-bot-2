@@ -53,10 +53,10 @@ STICKER_FILES = {
 STICKER_ATTACHMENTS = {}
 
 def upload_stickers():
-    """Загружаем стикеры как документы (doc), а не фото:
-    только так VK сохраняет прозрачный фон PNG."""
+    """Загружаем стикеры как документы через getMessagesUploadServer —
+    только такие документы VK показывает в личных сообщениях."""
     try:
-        url = vk.method('docs.getWallUploadServer', {'group_id': GROUP_ID})['upload_url']
+        url = vk.method('docs.getMessagesUploadServer', {'type': 'doc'})['upload_url']
     except Exception as e:
         log("ОШИБКА ПОЛУЧЕНИЯ UPLOAD-СЕРВЕРА ДОКУМЕНТОВ:", e)
         return
