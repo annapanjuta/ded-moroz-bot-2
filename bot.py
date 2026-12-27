@@ -11,12 +11,11 @@ from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 from vk_api.utils import get_random_id
 from vk_api.upload import VkUpload
 
-# Бот сначала попробует взять токен из настроек хостинга (BotHost),
-# и только если там пусто — возьмёт запасной (который ты вставишь ниже)
-TOKEN = os.getenv("TOKEN") or "vk1.a.fwYAJCRsX1xIlN5P0vcQY8dDxgyEiSFltnmshyEBQBeljPQTw0SodmBdyPnAMYnjOXQ64psMZXIh8tF_a0uFklnXU1ELOzEhd65cNHln4sT_878Ly_YZc-xRxYViVKh4GpDNtOl2oaOU1VUbMaEOOFK0rX8PfXb2wgy2Iet-oQh1T4JA8Ei5HIze6ndcqDBljXrA4iBvyxrwcQPUm9CGgQ"
+# Токен берётся из переменных окружения на BotHost.
+# В коде его больше НЕТ — так безопаснее.
+TOKEN = os.getenv("TOKEN") or ""
 GROUP_ID = 244482839
-# Ссылка на твою группу — обязательно вставь сюда свою!
-GROUP_LINK = "https://vk.ru/po4ta_ng"  # <-- ЗАМЕНИ НА СВОЮ ССЫЛКУ
+GROUP_LINK = "https://vk.ru/po4ta_ng"
 
 PAUSE_MINUTES = [1, 2]
 STATE_FILE = "bot_state.json"
