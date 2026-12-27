@@ -24,6 +24,15 @@ RESET_DAYS = 210
 
 vk_session = vk_api.VkApi(token=TOKEN)
 vk = vk_session.get_api()
+
+# === ДИАГНОСТИКА ТОКЕНА (потом можно удалить) ===
+print("ТОКЕН НАЧАЛО/КОНЕЦ:", str(TOKEN)[:8], "...", str(TOKEN)[-6:], flush=True)
+try:
+    print("ПРАВА ТОКЕНА:", vk_session.method('groups.getTokenPermissions'), flush=True)
+except Exception as e:
+    print("ПРАВА ТОКЕНА ОШИБКА:", e, flush=True)
+# === КОНЕЦ ДИАГНОСТИКИ ===
+
 longpoll = VkBotLongPoll(vk_session, GROUP_ID)
 
 # ===== ЛОГИ (всегда выводим сразу, чтобы панель хостинга их видела) =====
