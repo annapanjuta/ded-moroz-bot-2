@@ -56,14 +56,23 @@ STICKER_FILES = {
 STICKER_ATTACHMENTS = {}
 
 def upload_stickers():
+    """Загрузка фото с тремя попытками на файл и паузой между загрузками:
+    VK при массовом аплоаде иногда возвращает пустой ответ — повторы лечат."""
     for key, path in STICKER_FILES.items():
-        try:
-            photos = upload.photo_messages(path)
-            STICKER_ATTACHMENTS[key] = f"photo{photos[0]['owner_id']}_{photos[0]['id']}"
-            log("СТИКЕР ЗАГРУЖЕН:", key, "->", STICKER_ATTACHMENTS[key])
-        except Exception as e:
-            log("ОШИБКА ЗАГРУЗКИ СТИКЕРА:", key, e)
-            log("Проверь, что файл существует по пути:", path)
+        loaded = False
+        for attempt in range(1, 4):
+            try:
+                photos = upload.photo_messages(path)
+                STICKER_ATTACHMENTS[key] = f"photo{photos[0]['owner_id']}_{photos[0]['id']}"
+                log("СТИКЕР ЗАГРУЖЕН:", key, "->", STICKER_ATTACHMENTS[key])
+                loaded = True
+                break
+            except Exception as e:
+                log(f"ПОПЫТКА {attempt} НЕ УДАЛАСЬ для", key, ":", e)
+                time.sleep(2)
+        if not loaded:
+            log("СТИКЕР ТАК И НЕ ЗАГРУЗИЛСЯ:", key)
+        time.sleep(1)
 
 upload_stickers()
 log("=== БЕЛЬЧОНОК СТАРТУЕТ. Стикеры:", STICKER_ATTACHMENTS, "===")
