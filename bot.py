@@ -9,7 +9,7 @@ from datetime import datetime
 import vk_api
 
 try:
-    print("ПРАВА ТОКЕНА:", vk.method('groups.getTokenPermissions'), flush=True)
+    print("ПРАВА ТОКЕНА:", vk_session.method('groups.getTokenPermissions'), flush=True)
 except Exception as e:
     print("ПРАВА ТОКЕНА ОШИБКА:", e, flush=True)
 from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
